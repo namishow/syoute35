@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史：絢爛たる元禄文化テスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #1e121e;
+            background-image: radial-gradient(circle at 50% 50%, #2e1a30 0%, #1e121e 100%);
+            min-height: 100vh;
+            color: #f3f4f6;
+        }
+
+        .gold-accent { color: #dfb24f; }
+        .gold-border { border: 2px solid #dfb24f; }
+        .purple-bg { background: linear-gradient(135deg, #5b21b6 0%, #2e1065 100%); }
+        .gold-bg { background: linear-gradient(135deg, #dfb24f 0%, #9a6a15 100%); }
+        
+        .quiz-container {
+            background: rgba(30, 20, 35, 0.95);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 40px rgba(223, 178, 79, 0.15);
+        }
+
+        .option-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #2a1b2e;
+            border: 1px solid #4b3554;
+        }
+
+        .option-btn:hover {
+            border-color: #dfb24f;
+            background: #3d2445;
+            transform: translateY(-2px);
+        }
+
+        .correct { background: #065f46 !important; border-color: #34d399 !important; color: white; }
+        .wrong { background: #7f1d1d !important; border-color: #f87171 !important; color: white; }
+
+        .shippori { font-family: 'Shippori Mincho', serif; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-2xl quiz-container p-6 md:p-10 rounded-3xl border border-purple-900/40 relative overflow-hidden">
+        
+        <div class="absolute -top-20 -right-20 opacity-5 text-yellow-600">
+            <i class="fa-solid fa-fan text-[300px]"></i>
+        </div>
+        
+        <div id="start-screen" class="text-center py-8">
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 gold-bg rounded-full flex items-center justify-center text-slate-900 text-4xl shadow-lg">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold mb-6 shippori tracking-wider leading-snug">
+                絢爛たる元禄文化<br><span class="text-xl gold-accent">学問・文学・芸術の黄金期</span>
+            </h1>
+            <p class="text-purple-200/70 mb-10 leading-relaxed text-sm max-w-md mx-auto">
+                上方を中心に開花した町人文化から、朱子学・古学の論争、日本独自の自然科学（和算・天文）まで、プリントの全知識を完全網羅！
+            </p>
+            <button onclick="quiz.start()" class="gold-bg text-slate-900 font-bold py-4 px-16 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all shippori tracking-widest text-lg">
+                いざ、試験開始
+            </button>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-purple-400">第 <span id="q-num">1</span> 問 / 全12問</span>
+                    <div class="text-xl font-bold gold-accent shippori mt-1" id="category">学問の発展</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-purple-400 mb-1">進捗率</div>
+                    <div class="w-28 bg-purple-950 h-2 rounded-full overflow-hidden border border-purple-800">
+                        <div id="progress" class="bg-amber-400 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-purple-950/40 p-6 md:p-8 rounded-2xl mb-8 border-l-4 border-amber-500 shadow-inner">
+                <h2 id="question-text" class="text-lg md:text-xl font-bold shippori leading-relaxed"></h2>
+            </div>
+            
+            <div id="options" class="grid grid-cols-1 gap-4 mb-8"></div>
+
+            <div id="feedback" class="hidden p-4 rounded-xl text-center font-bold text-base transition-all animate-fade-in"></div>
+        </div>
+
+        <div id="result-screen" class="hidden text-center py-10">
+            <div id="result-icon" class="text-8xl mb-8 animate-bounce"></div>
+            <h2 class="text-3xl font-bold mb-2 shippori">試験結果発表</h2>
+            <div class="text-6xl font-bold mb-8 gold-accent" id="final-score">0 / 12</div>
+            <div id="rank-box" class="bg-purple-950/40 p-6 rounded-2xl mb-10 border border-purple-800/60 max-w-md mx-auto">
+                <p id="rank-title" class="text-xl font-bold gold-accent mb-2 shippori"></p>
+                <p id="rank-comment" class="text-purple-200/80 text-sm leading-relaxed"></p>
+            </div>
+            <button onclick="location.reload()" class="bg-purple-800 hover:bg-purple-700 text-white font-bold py-3 px-12 rounded-full transition-all shadow-md">
+                もう一度挑戦する
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { c: "朱子学の発展", q: "林羅山に始まる林家（りんけ）の学者で、5代将軍綱吉に仕え、忍岡から湯島への聖堂移設の際に大学頭に就任したのは誰ですか？", o: ["林鵞峰", "林鳳岡", "新井白石", "木下順庵"], a: 1 },
+            { c: "神道と学問", q: "朱子学の大義名分論と神道を融合させ、「垂加神道（すいかしんとう）」を創始した南学派の学者は誰ですか？", o: ["山崎闇斎", "中江藤樹", "山鹿素行", "吉田兼倶"], a: 0 },
+            { c: "陽明学", q: "岡山藩主の池田光政に登用されて儒教的な徳治政治を推進したものの、後に幕政批判とみなされ幽閉された陽明学者は誰ですか？", o: ["中江藤樹", "熊沢蕃山", "伊藤仁斎", "荻生徂徠"], a: 1 },
+            { c: "古学の興起", q: "朱子学を「道学の硬直化」と批判して赤穂へ配流され、のちに士道のあり方を体系化した『聖教要録』の著者は誰ですか？", o: ["山鹿素行", "伊藤仁斎", "荻生徂徠", "太宰春台"], a: 0 },
+            { c: "古学の興起", q: "孔子・孟子の原典へ立ち戻る「古義学」を提唱し、京都の堀川に私塾「古義堂」を開いた町人出身の儒学者は誰ですか？", o: ["伊藤東涯", "伊藤仁斎", "荻生徂徠", "太宰春台"], a: 1 },
+            { c: "古学の興起", q: "江戸の蘐園塾を拠点に「古文辞学」を確立し、8代吉宗の諮問に応じて政治改革案『政談』を著した思想家は誰ですか？", o: ["荻生徂徠", "太宰春台", "新井白石", "新井白石"], a: 0 },
+            { c: "元禄文学（小説）", q: "人間の欲望やリアルな経済活動を描く「浮世草子」を創始し、『好色一代男』や『世間胸算用』を著した大坂の文人は誰ですか？", o: ["近松門左衛門", "井原西鶴", "松尾芭蕉", "西川如見"], a: 1 },
+            { c: "元禄文学（演劇）", q: "竹本義太夫の人形浄瑠璃と結びつき、実際の心中事件を題材にした『曽根崎心中』などの「世話物」を確立した劇作家は誰ですか？", o: ["近松門左衛門", "坂田藤十郎", "市川団十郎", "竹本座"], a: 0 },
+            { c: "元禄文学（俳諧）", q: "庶民の娯楽だった俳諧を芸術の域まで高め、名作紀行『おくのほそ道』を著して「正風俳諧」を確立したのは誰ですか？", o: ["向井去来", "宝井其角", "松尾芭蕉", "宮崎安貞"], a: 2 },
+            { c: "自然科学の発展", q: "中国の『農政全書』を基にしつつ、自身の体験と調査を体系化して、日本最初の総合的農書『農業全書』を刊行したのは誰ですか？", o: ["宮崎安貞", "貝原益軒", "稲生若水", "吉田光由"], a: 0 },
+            { c: "自然科学の発展", q: "多元高次方程式を解く「点竄術（てんざんじゅつ）」を考案し、『発微算法』を著して和算の基礎を築いた天才数学手は誰ですか？", o: ["吉田光由", "関孝和", "渋川春海", "西川如見"], a: 1 },
+            { c: "思想と本草学", q: "長崎生まれの町人思想家で、オランダや中国との貿易情報を基に、先駆的な世界地理書『華夷通商考』を著したのは誰ですか？", o: ["渋川春海", "太宰春台", "稲生若水", "西川如見"], a: 3 }
+        ];
+
+        const audio = {
+            ctx: null,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(freqs, type, dur, vol = 0.1) {
+                if(!this.ctx) this.init();
+                freqs.forEach((f, i) => {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.type = type;
+                    o.frequency.setValueAtTime(f, this.ctx.currentTime + i * 0.08);
+                    g.gain.setValueAtTime(vol, this.ctx.currentTime + i * 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.08 + dur);
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(this.ctx.currentTime + i * 0.08);
+                    o.stop(this.ctx.currentTime + i * 0.08 + dur);
+                });
+            },
+            correct() { this.play([523.25, 659.25, 880.00], 'sine', 0.35, 0.15); }, // C5 - E5 - A5 ピコーン！
+            wrong() { this.play([293.66, 220.00], 'triangle', 0.45, 0.2); } // D4 - A3 ドゥーン…
+        };
+
+        const quiz = {
+            index: 0,
+            score: 0,
+            locked: false,
+
+            start() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.render();
+            },
+
+            render() {
+                this.locked = false;
+                const data = quizData[this.index];
+                document.getElementById('q-num').innerText = this.index + 1;
+                document.getElementById('category').innerText = data.c;
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('progress').style.width = `${(this.index / quizData.length) * 100}%`;
+                document.getElementById('feedback').classList.add('hidden');
+                
+                const opts = document.getElementById('options');
+                opts.innerHTML = '';
+                data.o.forEach((text, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-4 md:p-5 rounded-2xl text-sm md:text-base flex items-center shadow-md font-medium text-purple-50 hover:text-white";
+                    btn.innerHTML = `<span class="w-7 h-7 bg-purple-950 rounded-full flex items-center justify-center mr-4 text-xs gold-accent font-bold border border-purple-800">${String.fromCharCode(65 + i)}</span> ${text}`;
+                    btn.onclick = () => this.check(i, btn);
+                    opts.appendChild(btn);
+                });
+            },
+
+            check(choice, btn) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const correct = quizData[this.index].a;
+                const fb = document.getElementById('feedback');
+                fb.classList.remove('hidden');
+
+                if (choice === correct) {
+                    this.score++;
+                    audio.correct();
+                    btn.classList.add('correct');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800";
+                    fb.innerHTML = '<i class="fa-solid fa-circle-check mr-2"></i> 正解！見事な学識です。';
+                } else {
+                    audio.wrong();
+                    btn.classList.add('wrong');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-rose-400 bg-rose-950/40 border border-rose-800";
+                    fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2"></i> 不正解。正解は「${quizData[this.index].o[correct]}」です。`;
+                }
+
+                setTimeout(() => {
+                    this.index++;
+                    if (this.index < quizData.length) this.render();
+                    else this.finish();
+                }, 2200);
+            },
+
+            finish() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${this.score} / ${quizData.length}`;
+                
+                const rankT = document.getElementById('rank-title');
+                const rankC = document.getElementById('rank-comment');
+                const icon = document.getElementById('result-icon');
+
+                if (this.score === 12) {
+                    icon.innerText = "🌸";
+                    rankT.innerText = "元禄の知の巨人（荻生徂徠級）";
+                    rankC.innerText = "素晴らしい！儒学論争から自然科学の発展まで完璧にマスターしています。当時の将軍や大名もあなたに助言を求めるレベルです！";
+                } else if (this.score >= 9) {
+                    icon.innerText = "📜";
+                    rankT.innerText = "一流の江戸文人（井原西鶴級）";
+                    rankC.innerText = "非常に優秀です！難解な儒学派閥の違いや本草学の区別がよくできています。間違えた問題をプリントでサッと確認すれば完璧です。";
+                } else if (this.score >= 6) {
+                    icon.innerText = "✍️";
+                    rankT.innerText = "古義堂の熱心な塾生（伊藤東涯級）";
+                    rankC.innerText = "合格点です！ただ、古学の3人（山鹿素行・伊藤仁斎・荻生徂徠）の主著や拠点がごちゃ混ぜになりやすいので、そこを整理してみましょう。";
+                } else {
+                    icon.innerText = "🏮";
+                    rankT.innerText = "修行中の町人（丁稚級）";
+                    rankC.innerText = "まずは文学（西鶴・芭蕉・近松）の3大巨頭から覚え直してみましょう。プリントの太字の部分をもう一度見直せば、次は絶対に得点アップします！";
+                }
+            }
+        };
+    </script>
+</body>
+</html>
